@@ -2,7 +2,7 @@
 
 A Home Assistant Lovelace card that visualises a water-level (or volume) sensor as an animated well shaft. Single- or dual-tank layout, four themes, automatic unit conversion between `m / cm / mm / m³ / l`, optional pump indicator, and a full visual editor.
 
-![card](./well-water-card-preview.html)
+![Well Water Level Card: dark and light wells, a classic roofed well, tanks and the dual layout](images/preview.png)
 
 ## Features
 
@@ -33,7 +33,7 @@ A Home Assistant Lovelace card that visualises a water-level (or volume) sensor 
 
 1. Copy `well-water-card.js` to `/config/www/`.
 2. Add the resource in Settings → Dashboards → Resources:
-   - URL: `/local/well-water-card.js?v=39`
+   - URL: `/local/well-water-card.js?v=41`
    - Type: **JavaScript module**
 3. Hard-refresh the browser. Bump the `?v=` number whenever you update the file.
 

@@ -1,10 +1,10 @@
 /**
- * Well Water Level Card  — v40
+ * Well Water Level Card  — v41
  * ──────────────────────────────────────────────────────────────────────────────
  * INSTALLATION (manual)
  *  1. Copy to /config/www/well-water-card.js
  *  2. Settings → Dashboards → Resources → Add
- *     URL: /local/well-water-card.js?v=39   ← version param busts the cache
+ *     URL: /local/well-water-card.js?v=41   ← version param busts the cache
  *     Type: JavaScript module
  *  3. Hard-refresh the browser (Ctrl + Shift + R)
  *
@@ -978,7 +978,9 @@ class WellWaterCard extends HTMLElement {
         "<filter id='_gl'><feGaussianBlur stdDeviation='3' result='b'/><feMerge><feMergeNode in='b'/><feMergeNode in='SourceGraphic'/></feMerge></filter>" +
       "</defs>" +
       ticksSvg +
-      "<text x='7' y='135' text-anchor='middle' font-size='8' fill='" + shaft.tick + "' font-family='monospace' transform='rotate(-90 7 135)'>" + uLabel(unit) + "</text>" +
+      // unit label, turned on its side, left of the longest scale label (it overlapped "2.00")
+      (() => { const ux = Math.round(14 - Math.max(...ticks.map(t => String(t.v).length)) * 9 * 0.62 - 7);
+        return "<text x='" + ux + "' y='135' text-anchor='middle' font-size='8' fill='" + shaft.tick + "' font-family='monospace' transform='rotate(-90 " + ux + " 135)'>" + uLabel(unit) + "</text>"; })() +
       "<rect x='26' y='30'  width='6'  height='200' fill='url(#_sg)' rx='2'/>" +
       "<rect x='68' y='30'  width='6'  height='200' fill='" + shaft.wallR + "' rx='2'/>" +
       "<rect x='20' y='22'  width='60' height='10'  fill='" + shaft.cap    + "' rx='3'/>" +
@@ -1726,20 +1728,37 @@ class WellWaterCard extends HTMLElement {
     );
   }
 
-  // The classic wells right-align their scale labels just left of the shaft (x = SX - 12:
-  // 14 in the large drawings, 6 in the small ones), so a label like "6.00" starts at a
-  // negative x and was clipped by the viewBox. Widen the SVG to the left by what the
-  // longest label needs (monospace: about 0.62 em per character).
-  _padClassic(svg, d, small) {
-    const fs = small ? 8 : 9, end = small ? 6 : 14;
-    let maxLen = 0;
-    for (const f of [0, 0.25, 0.5, 0.75, 1]) {
-      maxLen = Math.max(maxLen, String(uFmt(d.min + (d.max - d.min) * f, d.unit)).length);
+  // Every drawing puts its scale labels right-aligned just left of the shaft/tank and
+  // the level label just right of it, so long values ("6.00", "1380", "3.100") ran past
+  // the viewBox and were clipped (v40 only fixed the left side of the classic wells).
+  // Widen the SVG on whichever side a label needs: the labels are monospace, so their
+  // width is about 0.62 em per character (0.66 em when bold). Rotated labels are skipped.
+  _padText(svg) {
+    const root = /^<svg width='(\d+(?:\.\d+)?)' height='(\d+(?:\.\d+)?)' viewBox='0 0 (\d+(?:\.\d+)?) (\d+(?:\.\d+)?)'>/.exec(svg);
+    if (!root) return svg;
+    const [, w, h, vw, vh] = root.map(Number);
+    let lo = 0, hi = vw;
+    const re = /<text ([^>]*)>([^<]*)<\/text>/g;
+    let m;
+    while ((m = re.exec(svg))) {
+      const a = m[1];
+      const x = parseFloat((/\bx='([-\d.]+)'/.exec(a) || [])[1]);
+      const fs = parseFloat((/font-size='([\d.]+)'/.exec(a) || [])[1]) || 9;
+      if (isNaN(x)) continue;
+      if (/transform=/.test(a)) {                 // a label turned on its side is one line high
+        if (/rotate\(-?90 /.test(a)) { lo = Math.min(lo, x - fs / 2 - 2); hi = Math.max(hi, x + fs / 2 + 2); }
+        continue;
+      }
+      const tw = m[2].length * fs * (/font-weight='(?:700|bold)'/.test(a) ? 0.66 : 0.62);
+      const anchor = (/text-anchor='(\w+)'/.exec(a) || [])[1] || "start";
+      const x0 = anchor === "end" ? x - tw : anchor === "middle" ? x - tw / 2 : x;
+      lo = Math.min(lo, x0 - 2);
+      hi = Math.max(hi, x0 + tw + 2);
     }
-    const pad = Math.max(0, Math.ceil(maxLen * fs * 0.62 - end + 2));
-    if (!pad) return svg;
-    return svg.replace(/^<svg width='(\d+)' height='(\d+)' viewBox='0 0 (\d+) (\d+)'>/,
-      (m, w, h, vw, vh) => "<svg width='" + (+w + pad) + "' height='" + h + "' viewBox='" + (-pad) + " 0 " + (+vw + pad) + " " + vh + "'>");
+    const padL = Math.ceil(-lo), padR = Math.ceil(hi - vw);
+    if (padL <= 0 && padR <= 0) return svg;
+    const k = w / vw, nvw = vw + padL + padR;
+    return "<svg width='" + Math.round(nvw * k) + "' height='" + h + "' viewBox='" + (-padL) + " 0 " + nvw + " " + vh + "'>" + svg.slice(root[0].length);
   }
 
   // ── SVG dispatcher ──────────────────────────────────────────────────────────
@@ -1754,15 +1773,19 @@ class WellWaterCard extends HTMLElement {
     const style = d.wellStyle;
     const shaft = this._shaftFor(style);
     const small = size === "small";
+    return this._padText(this._svgFor(style, d, shaft, small, idx || 0));
+  }
+
+  _svgFor(style, d, shaft, small, idx) {
     switch (style) {
-      case "classic-pump":    return this._padClassic(small ? this._svgPumpSmall(d, idx || 0, shaft)  : this._svgPumpLarge(d, shaft), d, small);
-      case "classic-roof":    return this._padClassic(small ? this._svgRoofSmall(d, idx || 0, shaft)  : this._svgRoofLarge(d, shaft), d, small);
-      case "classic-crank":   return this._padClassic(small ? this._svgCrankSmall(d, idx || 0, shaft) : this._svgCrankLarge(d, shaft), d, small);
-      case "tank-cylinder":   return small ? this._svgTankCylSmall(d, idx || 0, shaft)   : this._svgTankCylLarge(d, shaft);
-      case "tank-ibc":        return small ? this._svgTankIbcSmall(d, idx || 0, shaft)   : this._svgTankIbcLarge(d, shaft);
-      case "tank-barrel":     return small ? this._svgTankBarrelSmall(d, idx || 0, shaft): this._svgTankBarrelLarge(d, shaft);
-      case "tank-horizontal": return small ? this._svgTankHorizSmall(d, idx || 0, shaft) : this._svgTankHorizLarge(d, shaft);
-      default:                return small ? this._svgSmall(d, idx || 0, shaft)          : this._svgLarge(d, shaft);
+      case "classic-pump":    return small ? this._svgPumpSmall(d, idx, shaft)       : this._svgPumpLarge(d, shaft);
+      case "classic-roof":    return small ? this._svgRoofSmall(d, idx, shaft)       : this._svgRoofLarge(d, shaft);
+      case "classic-crank":   return small ? this._svgCrankSmall(d, idx, shaft)      : this._svgCrankLarge(d, shaft);
+      case "tank-cylinder":   return small ? this._svgTankCylSmall(d, idx, shaft)    : this._svgTankCylLarge(d, shaft);
+      case "tank-ibc":        return small ? this._svgTankIbcSmall(d, idx, shaft)    : this._svgTankIbcLarge(d, shaft);
+      case "tank-barrel":     return small ? this._svgTankBarrelSmall(d, idx, shaft) : this._svgTankBarrelLarge(d, shaft);
+      case "tank-horizontal": return small ? this._svgTankHorizSmall(d, idx, shaft)  : this._svgTankHorizLarge(d, shaft);
+      default:                return small ? this._svgSmall(d, idx, shaft)           : this._svgLarge(d, shaft);
     }
   }
 
