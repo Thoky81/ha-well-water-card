@@ -1,10 +1,10 @@
 /**
- * Well Water Level Card  — v42
+ * Well Water Level Card  — v43
  * ──────────────────────────────────────────────────────────────────────────────
  * INSTALLATION (manual)
  *  1. Copy to /config/www/well-water-card.js
  *  2. Settings → Dashboards → Resources → Add
- *     URL: /local/well-water-card.js?v=42   ← version param busts the cache
+ *     URL: /local/well-water-card.js?v=43   ← version param busts the cache
  *     Type: JavaScript module
  *  3. Hard-refresh the browser (Ctrl + Shift + R)
  *
@@ -28,7 +28,7 @@
  *   theme: dark             # dark | light | ha | custom
  *   well_style: dark        # dark | light | classic-pump | classic-roof | classic-crank
  *                           # | tank-cylinder | tank-ibc | tank-barrel | tank-horizontal
- *   well_position: left     # left | right | top | bottom
+ *   well_position: left     # left | right | top | bottom (default: left; top for tank-horizontal)
  *   font_size: normal       # small | normal | large
  *   show_title: true        # false hides the card title
  *   show_minmax: true       # false hides the Min / Max row at the bottom
@@ -354,7 +354,8 @@ class WellWaterCard extends HTMLElement {
         color:           null,
         theme:           "dark",
         well_style:      null,
-        well_position:   "left",
+        // a horizontal tank is wide: above the readings it gets the whole card width
+        well_position:   config.well_style === "tank-horizontal" ? "top" : "left",
         font_size:       "normal",
         show_title:      true,
         show_minmax:     true,
@@ -1638,13 +1639,13 @@ class WellWaterCard extends HTMLElement {
   // Uses its own interior helper — the capsule clip shape and the low-aspect
   // layout don't fit the vertical _classicShaftInterior assumptions.
 
+  // The canvas hugs the tank (end caps, hatch, saddles); room for the scale
+  // labels and the level number is added by _padText, so nothing is wasted
+  // and the tank is drawn as large as its slot allows.
   _svgTankHorizLarge(d, shaft) {
-    // Wider canvas so the level number on the right isn't clipped, and the
-    // tick labels on the left have room. Taller body so the tank fills more
-    // of the 290px SVG slot when mixed with vertical styles.
     return this._horizTankSvg(d, shaft, {
-      W: 290, H: 220,
-      bodyX: 70, bodyY: 50, bodyW: 140, bodyH: 160, capR: 30,
+      W: 218, H: 188,
+      bodyX: 34, bodyY: 24, bodyW: 150, bodyH: 150, capR: 30,
       idPre: "_th",
       ticks: true,
     });
@@ -1652,8 +1653,8 @@ class WellWaterCard extends HTMLElement {
 
   _svgTankHorizSmall(d, idx, shaft) {
     return this._horizTankSvg(d, shaft, {
-      W: 220, H: 170,
-      bodyX: 46, bodyY: 40, bodyW: 100, bodyH: 100, capR: 22,
+      W: 162, H: 130,
+      bodyX: 26, bodyY: 16, bodyW: 110, bodyH: 100, capR: 22,
       idPre: "th" + idx,
       ticks: false,
     });
@@ -1962,7 +1963,9 @@ class WellWaterCard extends HTMLElement {
     const c   = this._config;
     const t   = this._getTheme();
     const d   = this._resolve(c);
-    const pos = c.well_position || "left";
+    // A horizontal tank is wide, so by default it goes above the readings,
+    // where it gets the full card width; an explicit well_position wins.
+    const pos = c.well_position || (d.wellStyle === "tank-horizontal" ? "top" : "left");
     const showTitle = c.show_title !== false;
 
     const { col, status, name, unit, suUnit } = d;
@@ -1983,10 +1986,12 @@ class WellWaterCard extends HTMLElement {
     // the row and crush the readings into a narrow strip — cap its slot
     // to ~55% of the row width when laid out side-by-side. Vertical
     // styles are already narrow enough that they don't need a cap.
-    const svgH = this._slotHeight();
-    const svgMaxW = (isHorizStyle && !isVertical) ? "max-width:55%;" : "";
+    // Above/below the readings a horizontal tank doesn't need the tall slot of the
+    // upright styles; beside them it may take a bit more of the row than before.
+    const svgH = (isHorizStyle && isVertical) ? 210 : this._slotHeight();
+    const svgMaxW = (isHorizStyle && !isVertical) ? "max-width:60%;" : "";
     const svgBlock =
-      "<div class='svg-wrap' style='min-width:0;" + svgMaxW + "height:" + svgH + "px;display:flex;flex-direction:column;justify-content:center;align-items:center;'>" +
+      "<div class='svg-wrap" + (isHorizStyle ? " horiz" : "") + "' style='min-width:0;" + svgMaxW + "height:" + svgH + "px;display:flex;flex-direction:column;justify-content:center;align-items:center;'>" +
       this._renderSvg(d, t.shaft, "large") +
       "</div>";
 
@@ -2021,7 +2026,7 @@ class WellWaterCard extends HTMLElement {
       // layouts to stacked. Threshold is configurable via responsive_breakpoint
       // (default 320 for single mode). 0 disables the collapse entirely.
       ((c.responsive_breakpoint == null ? 320 : c.responsive_breakpoint) > 0
-        ? "@container (max-width: " + (c.responsive_breakpoint == null ? 320 : c.responsive_breakpoint) + "px){.body{flex-direction:column !important;align-items:stretch !important;gap:14px !important;}.svg-wrap{display:flex;justify-content:center;}}"
+        ? "@container (max-width: " + (c.responsive_breakpoint == null ? 320 : c.responsive_breakpoint) + "px){.body{flex-direction:column !important;align-items:stretch !important;gap:14px !important;}.svg-wrap{display:flex;justify-content:center;max-width:none !important;}.svg-wrap.horiz{height:210px !important;}}"
         : ""
       ) +
       "</style>" +

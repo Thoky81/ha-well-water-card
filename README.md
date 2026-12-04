@@ -55,7 +55,7 @@ Ready-made configurations for every layout are in [`examples/`](examples/).
 
 1. Copy `well-water-card.js` to `/config/www/`.
 2. Add the resource in Settings → Dashboards → Resources:
-   - URL: `/local/well-water-card.js?v=42`
+   - URL: `/local/well-water-card.js?v=43`
    - Type: **JavaScript module**
 3. Hard-refresh the browser. Bump the `?v=` number whenever you update the file.
 
@@ -126,7 +126,7 @@ wells:
 | `font_family` | `mono` \| `ha` \| `sans` \| `serif` (or any CSS font-family) | `mono` | Font stack. Presets: `mono` = JetBrains Mono (default), `ha` = your HA theme's primary font, `sans`/`serif` = system stacks. YAML can also take a raw CSS value like `"Comic Sans MS, cursive"`. |
 | `theme` | `dark`\|`light`\|`ha`\|`custom` | `dark` | Card theme. |
 | `well_style` | `dark` \| `light` \| `classic-pump` \| `classic-roof` \| `classic-crank` \| `tank-cylinder` \| `tank-ibc` \| `tank-barrel` \| `tank-horizontal` | follows theme | Illustration / shaft look. `dark` / `light` are the modern cross-section; `classic-*` add period decoration (hand pump, roof + bucket, wooden drum + crank); `tank-*` show water-tank bodies (poly cylinder, IBC tote, wooden barrel, horizontal pressure cylinder). |
-| `well_position` | `left`\|`right`\|`top`\|`bottom` | `left` | Layout of SVG vs readings (single only). |
+| `well_position` | `left`\|`right`\|`top`\|`bottom` | `left` (`top` for `tank-horizontal`) | Layout of SVG vs readings (single only). |
 | `layout` | `single`\|`dual` | `single` | Number of wells. |
 | `dual_arrangement` | `side_by_side`\|`stacked` | `side_by_side` | Dual layout. |
 | `wells` | list | — | Per-well config in dual mode (same options as single, minus layout/theme). Each well may also set its own `well_style` to override the card-wide one. |
