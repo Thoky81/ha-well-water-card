@@ -5,7 +5,6 @@ A Home Assistant Lovelace card that visualises a water-level (or volume) sensor 
 [![HACS Custom](https://img.shields.io/badge/HACS-Custom-orange.svg)](https://github.com/hacs/integration)
 [![Release](https://img.shields.io/github/v/release/Thoky81/ha-well-water-card)](https://github.com/Thoky81/ha-well-water-card/releases)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
-[![Buy me a beer](https://img.shields.io/badge/Buy%20me%20a%20beer-Ko--fi-FF5E5B?logo=ko-fi&logoColor=white)](https://ko-fi.com/thoky81)
 
 [![Open in HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=Thoky81&repository=ha-well-water-card&category=plugin)
 
@@ -142,9 +141,6 @@ wells:
 
 - **Visual editor changes don't reflect**: hard-refresh the browser (Ctrl/Cmd + Shift + R). HA caches JS resources; the `?v=` parameter in the resource URL helps if you're doing manual installs.
 - **"entity is required"**: set the `entity:` field. From v7 the card shows a friendly placeholder instead of an error while you configure it.
-
-## Support
-If this saves you time or you just like it, you can [buy me a beer 🍺](https://ko-fi.com/thoky81). Thank you!
 
 ## License
 
