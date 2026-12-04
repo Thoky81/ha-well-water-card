@@ -2,9 +2,17 @@
 
 A Home Assistant Lovelace card that visualises a water-level (or volume) sensor as an animated well shaft. Single- or dual-tank layout, four themes, automatic unit conversion between `m / cm / mm / m³ / l`, optional pump indicator, and a full visual editor.
 
+[![HACS Custom](https://img.shields.io/badge/HACS-Custom-orange.svg)](https://github.com/hacs/integration)
+[![Release](https://img.shields.io/github/v/release/Thoky81/ha-well-water-card)](https://github.com/Thoky81/ha-well-water-card/releases)
+[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
+
+[![Open in HACS](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=Thoky81&repository=ha-well-water-card&category=plugin)
+
 ![Well Water Level Card: dark and light wells, a classic roofed well, tanks and the dual layout](images/preview.png)
 
 ## Features
+
+<img src="images/wave.gif" width="300" align="right" alt="Animated well: the water surface moves and two fish swim">
 
 - **Single or dual well** layout, with side-by-side or stacked arrangement for dual.
 - **Themes**: dark, light, follow-HA, or fully custom colors.
@@ -18,7 +26,20 @@ A Home Assistant Lovelace card that visualises a water-level (or volume) sensor 
 - **Responsive**: side-by-side layouts collapse to stacked on narrow cards.
 - **Visual editor** with entity pickers, live preview, and color wheels.
 
-## Install via HACS (custom repository)
+## Well styles
+Nine drawings via `well_style`: two modern shafts, three classic wells and four tank types. The level, scale and pointer work the same in all of them.
+
+![All nine well styles](images/styles.png)
+
+Ready-made configurations for every layout are in [`examples/`](examples/).
+
+## Install from the Marketplace (Home Assistant 2026.11 and later)
+
+1. **Settings → Marketplace → Add from link** (needs a GitHub account connected in the Marketplace).
+2. Paste `https://github.com/Thoky81/ha-well-water-card` and install **Well Water Level Card**.
+3. Reload the browser page.
+
+## Install via HACS (Home Assistant 2026.10 and older)
 
 1. In HACS, open the three-dot menu → **Custom repositories**.
 2. Paste `https://github.com/Thoky81/ha-well-water-card` and pick type **Dashboard** (this is HACS's category for Lovelace frontend cards). Click **Add**.
