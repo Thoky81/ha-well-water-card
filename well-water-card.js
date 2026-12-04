@@ -1,10 +1,10 @@
 /**
- * Well Water Level Card  — v41
+ * Well Water Level Card  — v42
  * ──────────────────────────────────────────────────────────────────────────────
  * INSTALLATION (manual)
  *  1. Copy to /config/www/well-water-card.js
  *  2. Settings → Dashboards → Resources → Add
- *     URL: /local/well-water-card.js?v=41   ← version param busts the cache
+ *     URL: /local/well-water-card.js?v=42   ← version param busts the cache
  *     Type: JavaScript module
  *  3. Hard-refresh the browser (Ctrl + Shift + R)
  *

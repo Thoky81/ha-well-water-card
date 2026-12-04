@@ -54,7 +54,7 @@ Ready-made configurations for every layout are in [`examples/`](examples/).
 
 1. Copy `well-water-card.js` to `/config/www/`.
 2. Add the resource in Settings → Dashboards → Resources:
-   - URL: `/local/well-water-card.js?v=41`
+   - URL: `/local/well-water-card.js?v=42`
    - Type: **JavaScript module**
 3. Hard-refresh the browser. Bump the `?v=` number whenever you update the file.
 
