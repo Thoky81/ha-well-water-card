@@ -2,7 +2,7 @@
 
 A Home Assistant Lovelace card that visualises a water-level (or volume) sensor as an animated well shaft. Single- or dual-tank layout, four themes, automatic unit conversion between `m / cm / mm / m³ / l`, optional pump indicator, and a full visual editor.
 
-[![HACS Custom](https://img.shields.io/badge/HACS-Custom-orange.svg)](https://github.com/hacs/integration)
+[![HACS Custom](https://img.shields.io/badge/HACS-Default-41BDF5.svg)](https://github.com/hacs/integration)
 [![Release](https://img.shields.io/github/v/release/Thoky81/ha-well-water-card)](https://github.com/Thoky81/ha-well-water-card/releases)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green.svg)](LICENSE)
 [![Buy me a beer](https://img.shields.io/badge/Buy%20me%20a%20beer-Ko--fi-FF5E5B?logo=ko-fi&logoColor=white)](https://ko-fi.com/T6Y62BTXSZ)
@@ -36,20 +36,17 @@ Ready-made configurations for every layout are in [`examples/`](examples/).
 
 ## Install from the Marketplace (Home Assistant 2026.11 and later)
 
-1. **Settings → Marketplace → Add from link** (needs a GitHub account connected in the Marketplace).
-2. Paste `https://github.com/Thoky81/ha-well-water-card` and install **Well Water Level Card**.
-3. Reload the browser page.
+1. **Settings → Marketplace**, search for **Well Water Level Card** → **Install**.
+2. Reload the browser page.
 
 ## Install via HACS (Home Assistant 2026.10 and older)
 
-1. In HACS, open the three-dot menu → **Custom repositories**.
-2. Paste `https://github.com/Thoky81/ha-well-water-card` and pick type **Dashboard** (this is HACS's category for Lovelace frontend cards). Click **Add**.
-3. Find **Well Water Level Card** in HACS, click **Download**.
-4. Reload Lovelace (HACS usually adds the resource automatically). If it did not, add one manually:
+1. Open HACS, search for **Well Water Level Card** (or click **Open in HACS** above) → **Download**.
+2. Reload Lovelace (HACS usually adds the resource automatically). If it did not, add one manually:
    - Settings → Dashboards → Resources → **Add**
    - URL: `/hacsfiles/ha-well-water-card/well-water-card.js`
    - Type: **JavaScript module**
-5. Hard-refresh your browser (Ctrl/Cmd + Shift + R).
+3. Hard-refresh your browser (Ctrl/Cmd + Shift + R).
 
 ## Manual install
 
