@@ -55,7 +55,7 @@ Ready-made configurations for every layout are in [`examples/`](examples/).
 
 1. Copy `well-water-card.js` to `/config/www/`.
 2. Add the resource in Settings → Dashboards → Resources:
-   - URL: `/local/well-water-card.js?v=43`
+   - URL: `/local/well-water-card.js?v=44`
    - Type: **JavaScript module**
 3. Hard-refresh the browser. Bump the `?v=` number whenever you update the file.
 
@@ -112,9 +112,9 @@ wells:
 | `name` | string | `Well` | Card title. |
 | `sensor_unit` | `m`\|`cm`\|`mm`\|`m3`\|`l` | auto-detected from the entity's `unit_of_measurement`, falling back to `m` | Unit the sensor reports. Usually you don't need to set this — the visual editor auto-fills it when you pick the entity, and the card reads it from the entity at runtime if omitted. |
 | `display_unit` | same set | = `sensor_unit` | Unit to display. Auto-converts. |
-| `min` / `max` | number | `0` / `4` (depth) or `1000` (volume) | Range in `display_unit`. |
+| `min` / `max` | number | `0` / 4 m (depth) or 1000 l (volume), converted to `display_unit` (e.g. `400` for cm, `1` for m³) | Range in `display_unit`. |
 | `warn_low` | number | — | Amber warning threshold in `display_unit`. |
-| `color` | hex string | — | Water tint for the "ok" state (warn/empty/full still override). Per-well in dual mode. |
+| `color` | hex string (`#rrggbb`) | — | Water tint for the "ok" state (warn/empty/full still override). Per-well in dual mode. |
 | `font_size` | `small`\|`normal`\|`large` | `normal` | Scales the readings text proportionally. |
 | `show_title` | boolean | `true` | Set `false` to hide the card title. |
 | `show_minmax` | boolean | `true` | Set `false` to hide the Min / Max row at the bottom of the readings block. |
@@ -123,14 +123,16 @@ wells:
 | `show_fish` | boolean | `false` | Set `true` to add a couple of fish swimming back and forth inside the water. |
 | `show_history` | boolean | `false` | Set `true` to show a history sparkline below each well. Fetched from HA's recorder, refreshed every ~5 minutes. |
 | `history_hours` | number | `24` | Time range for the history chart. Common values: `1`, `6`, `12`, `24`, `72`, `168`, `720`. |
-| `font_family` | `mono` \| `ha` \| `sans` \| `serif` (or any CSS font-family) | `mono` | Font stack. Presets: `mono` = JetBrains Mono (default), `ha` = your HA theme's primary font, `sans`/`serif` = system stacks. YAML can also take a raw CSS value like `"Comic Sans MS, cursive"`. |
+| `font_family` | `mono` \| `ha` \| `sans` \| `serif` (or any CSS font-family) | `mono` | Font stack. Presets: `mono` = JetBrains Mono (default), `ha` = your HA theme's primary font, `sans`/`serif` = system stacks. YAML can also take a raw CSS value like `"Comic Sans MS, cursive"` (letters, digits, spaces, quotes, commas, dots, hyphens and brackets only; anything else falls back to `mono`). |
 | `theme` | `dark`\|`light`\|`ha`\|`custom` | `dark` | Card theme. |
 | `well_style` | `dark` \| `light` \| `classic-pump` \| `classic-roof` \| `classic-crank` \| `tank-cylinder` \| `tank-ibc` \| `tank-barrel` \| `tank-horizontal` | follows theme | Illustration / shaft look. `dark` / `light` are the modern cross-section; `classic-*` add period decoration (hand pump, roof + bucket, wooden drum + crank); `tank-*` show water-tank bodies (poly cylinder, IBC tote, wooden barrel, horizontal pressure cylinder). |
 | `well_position` | `left`\|`right`\|`top`\|`bottom` | `left` (`top` for `tank-horizontal`) | Layout of SVG vs readings (single only). |
 | `layout` | `single`\|`dual` | `single` | Number of wells. |
 | `dual_arrangement` | `side_by_side`\|`stacked` | `side_by_side` | Dual layout. |
 | `wells` | list | — | Per-well config in dual mode (same options as single, minus layout/theme). Each well may also set its own `well_style` to override the card-wide one. |
-| `card_background` / `card_border` / `text_color` / `title_color` | hex string | — | Only applied when `theme: custom`. |
+| `card_background` / `card_border` / `text_color` / `title_color` | colour | — | Only applied when `theme: custom`. |
+
+Colour options other than `color` (`history_color`, `card_background`, `card_border`, `text_color`, `title_color`) accept `#hex`, `rgb()` / `rgba()` / `hsl()` / `hsla()`, a named colour or a theme variable like `var(--primary-color)`. An invalid value is ignored and the default colour is used.
 
 ## Units
 

@@ -1,10 +1,10 @@
 /**
- * Well Water Level Card  — v43
+ * Well Water Level Card  — v44
  * ──────────────────────────────────────────────────────────────────────────────
  * INSTALLATION (manual)
  *  1. Copy to /config/www/well-water-card.js
  *  2. Settings → Dashboards → Resources → Add
- *     URL: /local/well-water-card.js?v=43   ← version param busts the cache
+ *     URL: /local/well-water-card.js?v=44   ← version param busts the cache
  *     Type: JavaScript module
  *  3. Hard-refresh the browser (Ctrl + Shift + R)
  *
@@ -88,6 +88,43 @@ const UNITS = {
 
 const UNIT_KEYS = Object.keys(UNITS);
 
+// ─────────────────────────────────────────────────────────────────────────────
+// Escaping. The card builds HTML strings, so every text that comes from the
+// card configuration or an entity goes through esc() (attributes use single
+// quotes, hence &#39;), and colours / CSS values are validated instead of
+// being trusted.
+// ─────────────────────────────────────────────────────────────────────────────
+
+function esc(v) {
+  return String(v == null ? "" : v)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+// A CSS colour: #hex, rgb()/rgba()/hsl()/hsla() with numeric arguments, a
+// named colour or a theme variable var(--name). Anything else returns null,
+// so the caller falls back to its default colour.
+function safeColor(v) {
+  if (v == null) return null;
+  const s = String(v).trim();
+  if (/^#[0-9a-f]{3,8}$/i.test(s)) return s;
+  if (/^(rgb|hsl)a?\(\s*[0-9.,%\s\/deg+-]+\)$/i.test(s)) return s;
+  if (/^[a-z]{3,30}$/i.test(s)) return s;
+  if (/^var\(--[a-z0-9_-]+\)$/i.test(s)) return s;
+  return null;
+}
+
+// A free-form CSS value (font-family): only characters a font stack needs.
+// Rejects anything that could end the declaration, the rule or the <style>.
+function safeCss(v) {
+  if (v == null) return null;
+  const s = String(v).trim();
+  return /^[a-z0-9 ,'"._()-]+$/i.test(s) ? s : null;
+}
+
 function uConvert(v, from, to) {
   if (from === to) return v;
   const F = UNITS[from], T = UNITS[to];
@@ -100,7 +137,8 @@ function uFmt(v, k) {
 }
 
 function uLabel(k) {
-  return (UNITS[k] || { label: k }).label;
+  // An unknown unit from the config is shown as typed, so it has to be escaped.
+  return UNITS[k] ? UNITS[k].label : esc(k);
 }
 
 function uIsVol(k) {
@@ -238,10 +276,9 @@ const SHAFT_PAL = {
 function defaultWell(n) {
   return {
     name:         n === 0 ? "Well 1" : "Well 2",
-    sensor_unit:  "m",
-    display_unit: "m",
+    // sensor_unit, display_unit and max stay unset unless configured: _resolve()
+    // then reads the unit from the entity and picks the matching full level.
     min:          0,
-    max:          4,
     warn_low:     null,
     color:        null,
     history_color: null,
@@ -341,15 +378,12 @@ class WellWaterCard extends HTMLElement {
         ],
       };
     } else {
-      const su = config.sensor_unit  || "m";
-      const du = config.display_unit || su;
+      // sensor_unit, display_unit and max stay unset unless configured, so
+      // _resolve() can detect the unit from the entity (see defaultWell).
       this._config = Object.assign({
         layout:          "single",
         name:            "Well",
-        sensor_unit:     su,
-        display_unit:    du,
         min:             0,
-        max:             uIsVol(du) ? 1000 : 4,
         warn_low:        null,
         color:           null,
         theme:           "dark",
@@ -375,6 +409,9 @@ class WellWaterCard extends HTMLElement {
         text_color:      null,
         title_color:     null,
       }, config);
+      // Goes into a CSS @container rule: numbers only (the dual layout does the same).
+      const rb = this._config.responsive_breakpoint;
+      this._config.responsive_breakpoint = (rb != null && rb !== "" && isFinite(+rb)) ? +rb : null;
     }
     // A new config can change the whole layout: rebuild and measure again.
     this._fullRender = true;
@@ -598,7 +635,7 @@ class WellWaterCard extends HTMLElement {
                 : hours % 24 === 0 ? "LAST " + (hours / 24) + " DAYS"
                 : "LAST " + hours + "H";
     // Color precedence: per-well override > card-wide override > theme title color.
-    const color = (wcfg && wcfg.history_color) || this._config.history_color || t.titleColor;
+    const color = safeColor(wcfg && wcfg.history_color) || safeColor(this._config.history_color) || t.titleColor;
     const headerFs = Math.round(11 * this._fontScale());
     return (
       "<div style='margin-top:12px;padding-top:10px;border-top:1px solid " + t.divider + ";'>" +
@@ -832,17 +869,17 @@ class WellWaterCard extends HTMLElement {
       "sans":  "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif",
       "serif": "Georgia, 'Times New Roman', serif",
     };
-    return presets[raw] || raw;
+    return presets[raw] || safeCss(raw) || presets.mono;
   }
 
   _getTheme() {
     const c = this._config;
     const base = CARD_THEMES[c.theme] || CARD_THEMES.dark;
     const t = Object.assign({}, base);
-    if (c.card_background) t.cardBg     = c.card_background;
-    if (c.card_border)     t.cardBorder = "1px solid " + c.card_border;
-    if (c.text_color)      t.textBody   = c.text_color;
-    if (c.title_color)     t.titleColor = c.title_color;
+    if (safeColor(c.card_background)) t.cardBg     = safeColor(c.card_background);
+    if (safeColor(c.card_border))     t.cardBorder = "1px solid " + safeColor(c.card_border);
+    if (safeColor(c.text_color))      t.textBody   = safeColor(c.text_color);
+    if (safeColor(c.title_color))     t.titleColor = safeColor(c.title_color);
     // t.shaft kept for back-compat with callers that still pass it in; the
     // actual per-well shaft is resolved at render time via _shaftFor(d.wellStyle).
     const wsKey = c.well_style || t.wellStyle || "dark";
@@ -873,7 +910,9 @@ class WellWaterCard extends HTMLElement {
     su = su || "m";
     const du  = wcfg.display_unit || su;
     const min = wcfg.min  != null ? +wcfg.min  : 0;
-    const max = wcfg.max  != null ? +wcfg.max  : (uIsVol(du) ? 1000 : 4);
+    // Default full level: 4 m (or 1000 l for volume units), in the display unit,
+    // so a sensor detected as cm defaults to 400 cm instead of 4 cm.
+    const max = wcfg.max  != null ? +wcfg.max  : (uIsVol(du) ? uConvert(1000, "l", du) : uConvert(4, "m", du));
     const warn = wcfg.warn_low != null ? +wcfg.warn_low : null;
 
     let level = null;
@@ -915,9 +954,8 @@ class WellWaterCard extends HTMLElement {
     // Accent color: per-well history_color > card-wide history_color > null.
     // Used for both the history-chart line/fill AND the well-name colouring,
     // so a single picker styles both.
-    const accent = (wcfg.history_color != null && wcfg.history_color !== "")
-      ? wcfg.history_color
-      : (this._config && this._config.history_color) || null;
+    const accent = safeColor(wcfg.history_color)
+      || safeColor(this._config && this._config.history_color) || null;
 
     return {
       level, pct, min, max, pumpOn,
@@ -926,7 +964,7 @@ class WellWaterCard extends HTMLElement {
       col:    pal.main,
       colL:   pal.light,
       glow:   pal.glow,
-      name:   wcfg.name || "Well",
+      name:   esc(wcfg.name || "Well"),   // escaped once here, used in the markup
       status: isEmpty ? "EMPTY" : isWarn ? "LOW" : isFull ? "FULL" : "OK",
       lbl:    uIsVol(du) ? "Volume" : "Level",
       wellStyle: ws,
@@ -1930,7 +1968,7 @@ class WellWaterCard extends HTMLElement {
       if (!this._applyPin()) this._retryPin();
     } catch (e) {
       console.error("[well-water-card] Render error:", e);
-      this.shadowRoot.innerHTML = "<ha-card style='padding:16px;color:red;font-family:monospace;font-size:12px;'>[well-water-card] Render error: " + e.message + "</ha-card>";
+      this.shadowRoot.innerHTML = "<ha-card style='padding:16px;color:red;font-family:monospace;font-size:12px;'>[well-water-card] Render error: " + esc(e && e.message) + "</ha-card>";
     }
   }
 
@@ -2116,7 +2154,7 @@ class WellWaterCard extends HTMLElement {
       ) +
       "</style>" +
       "<ha-card><div class='card'>" +
-        (showTitle ? "<div class='chdr'><div class='ctitle'>" + c.name + "</div></div>" : "") +
+        (showTitle ? "<div class='chdr'><div class='ctitle'>" + esc(c.name) + "</div></div>" : "") +
         "<div class='" + gridClass + "'>" +
           "<div class='col0'>" + wellHtml(d0, 0) + "</div>" +
           "<div class='col1'>" + wellHtml(d1, 1) + "</div>" +
